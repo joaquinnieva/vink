@@ -12,18 +12,18 @@ const Landing = ({ className }) => {
       xmlns="http://www.w3.org/2000/svg"
     >
       <g id="vink">
-        <circle className="primary" cx="1454" cy="1587.5" r="409" fill="#1875CB"></circle>
+        <circle className="primary" cx="1454" cy="1587.5" r="409" fill="#8B5CF6"></circle>
         <g id="solos circles">
-          <circle cx="942.443" cy="159.924" r="59.6777" fill="#1875CB" />
-          <circle cx="393.408" cy="1077.82" r="59.6777" fill="#1875CB" />
-          <circle cx="649.738" cy="1996.29" r="59.1094" fill="#1875CB" />
-          <circle cx="512.764" cy="2627.17" r="59.6777" fill="#1875CB" />
-          <circle cx="1696.09" cy="2627.17" r="59.6777" fill="#1875CB" />
-          <circle cx="2394.03" cy="2567.49" r="59.6777" fill="#1875CB" />
-          <circle cx="2320.15" cy="1587.64" r="59.6777" fill="#1875CB" />
-          <circle cx="2579.32" cy="972.678" r="59.6777" fill="#1875CB" />
-          <circle cx="1514.21" cy="648.713" r="59.6777" fill="#1875CB" />
-          <circle cx="1969.47" cy="99.6777" r="59.1094" fill="#1875CB"></circle>
+          <circle cx="942.443" cy="159.924" r="59.6777" fill="#8B5CF6" />
+          <circle cx="393.408" cy="1077.82" r="59.6777" fill="#8B5CF6" />
+          <circle cx="649.738" cy="1996.29" r="59.1094" fill="#8B5CF6" />
+          <circle cx="512.764" cy="2627.17" r="59.6777" fill="#8B5CF6" />
+          <circle cx="1696.09" cy="2627.17" r="59.6777" fill="#8B5CF6" />
+          <circle cx="2394.03" cy="2567.49" r="59.6777" fill="#8B5CF6" />
+          <circle cx="2320.15" cy="1587.64" r="59.6777" fill="#8B5CF6" />
+          <circle cx="2579.32" cy="972.678" r="59.6777" fill="#8B5CF6" />
+          <circle cx="1514.21" cy="648.713" r="59.6777" fill="#8B5CF6" />
+          <circle cx="1969.47" cy="99.6777" r="59.1094" fill="#8B5CF6"></circle>
           <animateTransform
             attributeName="transform"
             attributeType="XML"
@@ -34,11 +34,11 @@ const Landing = ({ className }) => {
           />
         </g>
         <g id="circles">
-          <circle cx="641.213" cy="555.502" r="127.881" fill="#1875CB" />
-          <circle cx="2260.47" cy="568.006" r="139.816" fill="#1875CB" />
-          <circle cx="2486.68" cy="1973.56" r="152.32" fill="#1875CB" />
-          <circle cx="168.338" cy="1663.8" r="123.334" fill="#1875CB" />
-          <circle cx="1097.61" cy="2735.16" r="214.84" fill="#1875CB" />
+          <circle cx="641.213" cy="555.502" r="127.881" fill="#8B5CF6" />
+          <circle cx="2260.47" cy="568.006" r="139.816" fill="#8B5CF6" />
+          <circle cx="2486.68" cy="1973.56" r="152.32" fill="#8B5CF6" />
+          <circle cx="168.338" cy="1663.8" r="123.334" fill="#8B5CF6" />
+          <circle cx="1097.61" cy="2735.16" r="214.84" fill="#8B5CF6" />
         </g>
         <g>
           <animate attributeName="opacity" dur="2s" values="0;1;0" repeatCount="indefinite" begin="0.1" />
@@ -48,7 +48,7 @@ const Landing = ({ className }) => {
             y1="550.598"
             x2="1456.23"
             y2="1571.76"
-            stroke="#1875CB"
+            stroke="#8B5CF6"
             strokeWidth="23"
             strokeLinecap="round"
           />
@@ -58,7 +58,7 @@ const Landing = ({ className }) => {
             y1="1571.74"
             x2="2244.26"
             y2="569.715"
-            stroke="#1875CB"
+            stroke="#8B5CF6"
             strokeWidth="23"
             strokeLinecap="round"
           />
@@ -68,7 +68,7 @@ const Landing = ({ className }) => {
             y1="1581.14"
             x2="2479.76"
             y2="1958.69"
-            stroke="#1875CB"
+            stroke="#8B5CF6"
             strokeWidth="23"
             strokeLinecap="round"
           />
@@ -78,7 +78,7 @@ const Landing = ({ className }) => {
             y1="1602.3"
             x2="1111.03"
             y2="2726.6"
-            stroke="#1875CB"
+            stroke="#8B5CF6"
             strokeWidth="23"
             strokeLinecap="round"
           />
@@ -88,7 +88,7 @@ const Landing = ({ className }) => {
             y1="1600.05"
             x2="179.846"
             y2="1674.07"
-            stroke="#1875CB"
+            stroke="#8B5CF6"
             strokeWidth="23"
             strokeLinecap="round"
           />

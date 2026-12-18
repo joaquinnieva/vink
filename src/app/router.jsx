@@ -1,5 +1,5 @@
-import { useSelector } from 'react-redux';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import useAuthStore from '../store/authStore';
 import Home from '../pages/Home/Home';
 import Login from '../pages/Login/Login';
 import NotFound404 from '../pages/NotFound404/NotFound404';
@@ -7,7 +7,7 @@ import Profile from '../pages/Profile/Profile';
 import Register from '../pages/Register/Register';
 
 function Router() {
-  const user = useSelector((state) => state.auth.session);
+  const user = useAuthStore((state) => state.session);
   const userRoute = user?.username;
   return (
     <Routes>
