@@ -8,6 +8,10 @@
 # testing
 /coverage
 
+# next.js
+next-env.d.ts
+
+
 # production
 /dist
 /.next
