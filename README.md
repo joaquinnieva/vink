@@ -10,7 +10,7 @@
 
 **Vink** es una aplicación web para crear y compartir un perfil personal. Permite reunir en un mismo lugar tu presentación, foto, enlaces y contenido en formato Markdown, con opciones de personalización visual, y compartirlo mediante una URL pública.
 
-Este repositorio contiene el **frontend** de la aplicación, construido con React y Vite. Consume una API externa para la autenticación y la gestión de usuarios.
+Este repositorio contiene el **frontend** de la aplicación, construido con Next.js (App Router) y React. Consume una API externa para la autenticación y la gestión de usuarios.
 
 ## Funcionalidades
 
@@ -26,9 +26,8 @@ Este repositorio contiene el **frontend** de la aplicación, construido con Reac
 
 ## Tecnologías
 
+- [Next.js](https://nextjs.org/) (App Router en `/app`)
 - [React 19](https://react.dev/)
-- [Vite](https://vite.dev/)
-- [React Router](https://reactrouter.com/)
 - [Tailwind CSS](https://tailwindcss.com/)
 - [HeroUI](https://www.heroui.com/)
 - [Zustand](https://zustand.docs.pmnd.rs/) (estado de sesión)
@@ -39,7 +38,7 @@ Este repositorio contiene el **frontend** de la aplicación, construido con Reac
 
 ## Requisitos
 
-- [Node.js](https://nodejs.org/) 20.19+ o 22.12+ (requerido por Vite 8)
+- [Node.js](https://nodejs.org/) 20.9+
 - npm
 
 ## Instalación y uso
@@ -56,15 +55,15 @@ npm install
 npm run dev
 ```
 
-La aplicación estará disponible en la URL que indique Vite (por defecto `http://localhost:5173`).
+La aplicación estará disponible en `http://localhost:3000`.
 
 ### Scripts disponibles
 
-| Comando           | Descripción                                   |
-| ----------------- | --------------------------------------------- |
-| `npm run dev`     | Inicia el entorno de desarrollo con HMR       |
-| `npm run build`   | Genera la versión de producción en `dist/`    |
-| `npm run preview` | Previsualiza localmente el build de producción |
+| Comando         | Descripción                                  |
+| --------------- | -------------------------------------------- |
+| `npm run dev`   | Inicia el entorno de desarrollo              |
+| `npm run build` | Genera la versión de producción en `.next/`  |
+| `npm run start` | Inicia el servidor de producción             |
 
 ## Rutas
 
@@ -82,19 +81,25 @@ La aplicación estará disponible en la URL que indique Vite (por defecto `http:
 
 ```text
 .
+├── app/                    # Rutas y vistas (Next.js App Router)
+│   ├── home/               # Redirección de /home a /
+│   ├── login/              # Inicio de sesión
+│   ├── register/           # Registro de usuario
+│   ├── user/[username]/    # Perfil público del usuario
+│   ├── globals.css         # Estilos globales y configuración de Tailwind
+│   ├── layout.jsx          # Layout raíz y metadata
+│   ├── not-found.jsx       # Página 404
+│   └── page.jsx            # Página de inicio (/)
 ├── public/                 # Recursos estáticos (favicon, logo)
 ├── src/
-│   ├── app/                # Componente raíz y configuración de rutas
 │   ├── components/         # Componentes reutilizables de UI
 │   ├── data/               # Constantes, textos y datos de la landing
 │   ├── functions/          # Servicios de API y utilidades
 │   ├── images/             # Ilustraciones e imágenes importadas
-│   ├── pages/              # Vistas principales (Home, Login, Register, Profile, 404)
-│   ├── store/              # Estado global con Zustand
-│   ├── styles/             # Estilos globales y configuración de Tailwind
-│   └── main.jsx            # Punto de entrada de la aplicación
-├── index.html              # Plantilla HTML
-├── vite.config.mjs         # Configuración de Vite
+│   └── store/              # Estado global con Zustand
+├── jsconfig.json           # Alias de rutas (@/*)
+├── next.config.mjs         # Configuración de Next.js
+├── postcss.config.mjs      # Configuración de PostCSS / Tailwind
 └── package.json
 ```
 
@@ -117,11 +122,11 @@ Endpoints utilizados:
 
 ## Despliegue
 
-El build de producción usa la base `/vink/` (ver `vite.config.mjs`). Para publicar en GitHub Pages:
+El proyecto está listo para desplegarse en plataformas compatibles con Next.js (por ejemplo, Vercel). Para ejecutar el build de producción localmente:
 
 ```bash
 npm run build
-npx gh-pages -d dist
+npm run start
 ```
 
 ---

@@ -1,6 +1,6 @@
 import Axios from 'axios';
 
-const URI_API = 'https://api-vink.onrender.com/api';
+const URI_API = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 export const loginUser = async (value) => {
   try {
@@ -37,7 +37,6 @@ export const editUser = async (id, value, token) => {
     let config = {
       headers: {
         Authorization: 'Bearer ' + token,
-        'Access-Control-Allow-Origin': '*',
       },
     };
     const res = await Axios.put(`${URI_API}/user/${id}`, value, config);

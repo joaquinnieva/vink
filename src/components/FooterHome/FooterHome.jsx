@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { DEVELOPED_BY } from '../../data/constants';
 import VinkIcon from '../VinkIcon/VinkIcon';
 
@@ -7,7 +7,7 @@ function FooterHome() {
   return (
     <footer className="relative border-t border-white/10 bg-ink-950/60">
       <div className="container mx-auto flex flex-col items-center gap-5 px-6 py-8 text-vink-200/60 sm:flex-row">
-        <Link to="/home" className="flex shrink-0 items-center">
+        <Link href="/" className="flex shrink-0 items-center">
           <VinkIcon className="drop-shadow-[0_0_24px_rgba(139,92,246,0.4)]" height={40} width={120} complete />
         </Link>
         <div className="text-center text-sm sm:border-l sm:border-white/10 sm:pl-5 sm:text-left">

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import VinkIcon from '../VinkIcon/VinkIcon';
 
 function Footer({ position = 'bottom' }) {
@@ -16,7 +16,7 @@ function Footer({ position = 'bottom' }) {
         >
           <div className="flex justify-start">
             <div className="flex items-center shrink-0">
-              <Link to="/" className="block w-auto h-10">
+              <Link href="/" className="block w-auto h-10">
                 <VinkIcon className="drop-shadow-2xl" height={40} width={120} text logo />
               </Link>
             </div>

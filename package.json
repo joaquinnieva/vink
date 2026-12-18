@@ -7,29 +7,26 @@
     "@heroui/styles": "3.2.9",
     "axios": "^1.22.0",
     "formik": "^2.4.9",
-    "gh-pages": "^6.3.0",
+    "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.94.0",
+    "mongoose": "^9.13.6",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.18.8",
     "reactjs-popup": "^2.0.5",
     "rehype-raw": "^7.0.0",
     "remark-gfm": "^4.0.1",
     "zustand": "^5.1.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "postbuild": "node -e \"const fs=require('fs'); fs.copyFileSync('dist/index.html','dist/404.html')\"",
-    "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@vitejs/plugin-react": "^6.3.1",
-    "tailwindcss": "^4.3.5",
-    "vite": "^8.4.4"
+    "@tailwindcss/postcss": "^4.3.5",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5"
   }
 }

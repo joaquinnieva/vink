@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import React from 'react';
 import { IMG_JN } from '../../data/constants';
 
@@ -23,8 +24,8 @@ function Blog() {
             <br />
             P.D. Para ver mi perfil dale click a mi nombre aca abajo...
           </p>
-          <a
-            href="user/joaquinnieva"
+          <Link
+            href="/user/joaquinnieva"
             className="mt-8 inline-flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-3 pr-5 transition hover:border-vink-400/40 hover:bg-vink-500/10"
           >
             <img
@@ -36,7 +37,7 @@ function Blog() {
               <span className="text-sm font-semibold text-white sm:text-base">Joaquín Nieva</span>
               <span className="mt-0.5 text-xs tracking-widest text-vink-200/45">Desarrollador web</span>
             </span>
-          </a>
+          </Link>
         </div>
       </article>
     </div>

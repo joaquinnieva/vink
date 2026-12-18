@@ -1,3 +1,5 @@
+'use client';
+
 /* eslint-disable react-hooks/exhaustive-deps */
 import { Field, FieldArray, Form, Formik } from 'formik';
 import { ListBox, Select } from '@heroui/react';
@@ -28,7 +30,7 @@ import { getProfileTheme } from '../../functions/profileTheme';
 import useAuthStore from '../../store/authStore';
 import Loader from '../Loader/Loader';
 
-const FormEdit = ({ data, close }) => {
+const FormEdit = ({ data, close, onSaved }) => {
   const [errorFile, setErrorFile] = useState(false);
   const [image, setImage] = useState('');
   const [imageError, setImageError] = useState(false);
@@ -51,6 +53,7 @@ const FormEdit = ({ data, close }) => {
         };
         localAuth('login', infoNewUser);
         login(infoNewUser);
+        onSaved?.();
         close();
       }
     } finally {

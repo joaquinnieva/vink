@@ -1,3 +1,5 @@
+'use client';
+
 function ScrollLink({ to, offset = 0, className, children, ...props }) {
   const handleClick = (event) => {
     event.preventDefault();

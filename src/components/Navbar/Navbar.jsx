@@ -1,6 +1,9 @@
+'use client';
+
 import { Dropdown, Label } from '@heroui/react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { LOGIN, LOGOUT, PROFILE, REGISTER, SAMPLE_IMAGE } from '../../data/constants';
 import localAuth from '../../functions/localAuth';
 import useAuthStore from '../../store/authStore';
@@ -10,7 +13,7 @@ import './Navbar.css';
 function Navbar({ top, home }) {
   const user = useAuthStore((state) => state.session);
   const logout = useAuthStore((state) => state.logout);
-  const navigate = useNavigate();
+  const router = useRouter();
   const [imageError, setImageError] = useState(false);
   const logoutButton = () => {
     logout();
@@ -18,7 +21,7 @@ function Navbar({ top, home }) {
   };
   const handleAction = (key) => {
     if (key === 'profile') {
-      navigate(`/user/${user?.username}`);
+      router.push(`/user/${user?.username}`);
     } else if (key === 'logout') {
       logoutButton();
     }
@@ -37,10 +40,10 @@ function Navbar({ top, home }) {
         <div className="relative flex h-16 items-center justify-between">
           <div className="flex justify-start">
             <div className="flex shrink-0 items-center">
-              <Link to="/" className="block h-10 w-auto md:hidden">
+              <Link href="/" className="block h-10 w-auto md:hidden">
                 <VinkIcon height={40} width={120} />
               </Link>
-              <Link to="/" className="hidden h-9 w-auto md:block">
+              <Link href="/" className="hidden h-9 w-auto md:block">
                 <VinkIcon height={40} width={130} />
               </Link>
             </div>
@@ -79,13 +82,13 @@ function Navbar({ top, home }) {
             ) : (
               <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1.5">
                 <Link
-                  to="/login"
+                  href="/login"
                   className="rounded-full bg-vink-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-vink-500"
                 >
                   {LOGIN}
                 </Link>
                 <Link
-                  to="/register"
+                  href="/register"
                   className="hidden rounded-full px-5 py-2 text-sm font-semibold text-vink-100 transition hover:bg-white/10 sm:block"
                 >
                   {REGISTER}
