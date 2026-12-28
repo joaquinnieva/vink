@@ -11,11 +11,10 @@ import VinkIcon from '../VinkIcon/VinkIcon';
 import './Navbar.css';
 
 interface NavbarProps {
-  top?: boolean;
-  home?: boolean;
+  wide?: boolean;
 }
 
-function Navbar({ top, home }: NavbarProps) {
+function Navbar({ wide = false }: NavbarProps) {
   const user = useAuthStore((state) => state.session);
   const logout = useAuthStore((state) => state.logout);
   const router = useRouter();
@@ -28,23 +27,27 @@ function Navbar({ top, home }: NavbarProps) {
 
   const handleAction = (key: Key) => {
     if (key === 'profile' && user) {
-      router.push(`/user/${user.username}`);
+      router.push(`/${user.username}`);
     } else if (key === 'logout') {
       logoutButton();
     }
   };
 
-  const navIsHome = 'fixed top-0 z-50 w-full border-b border-white/10 bg-ink-950/75 backdrop-blur-xl';
-  const navIsProfile =
-    'fixed bottom-0 z-50 w-full border-t border-white/10 bg-ink-950/80 backdrop-blur-xl';
+  const navClass = 'fixed top-0 z-50 w-full border-b border-white/10 bg-ink-950/75 backdrop-blur-xl';
 
   useEffect(() => {
     setImageError(false);
   }, [user ? user.image : undefined]);
 
   return (
-    <nav className={home ? navIsHome : navIsProfile}>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <nav className={navClass}>
+      <div
+        className={
+          wide
+            ? 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8'
+            : 'mx-auto w-full max-w-3xl px-5 sm:px-8'
+        }
+      >
         <div className="relative flex h-16 items-center justify-between">
           <div className="flex justify-start">
             <div className="flex shrink-0 items-center">
@@ -75,7 +78,7 @@ function Navbar({ top, home }: NavbarProps) {
                 </Dropdown.Trigger>
                 <Dropdown.Popover
                   className="w-48 rounded-2xl border border-white/10 bg-ink-800 p-1 text-vink-100 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)]"
-                  placement={top ? 'bottom end' : 'top end'}
+                  placement="bottom end"
                 >
                   <Dropdown.Menu onAction={handleAction}>
                     <Dropdown.Item id="profile" textValue={PROFILE}>

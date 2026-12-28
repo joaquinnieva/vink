@@ -1,3 +1,9 @@
+export interface LinkMetadata {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
 export interface UserLink {
   title: string;
   link: string;

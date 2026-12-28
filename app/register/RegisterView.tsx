@@ -34,7 +34,7 @@ function RegisterView() {
 
   useEffect(() => {
     if (session && session.username) {
-      router.replace(`/user/${session.username}`);
+      router.replace(`/${session.username}`);
     }
   }, [session, router]);
 
@@ -56,7 +56,7 @@ function RegisterView() {
           username: userToLog.username,
           image: userToLog.image,
         });
-        router.replace(`/user/${userToLog.username}`);
+        router.replace(`/${userToLog.username}`);
       } else {
         setLoading(false);
         setError(true);
@@ -78,8 +78,8 @@ function RegisterView() {
   }
 
   return (
-    <>
-      <section className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-ink-950 px-4 py-16">
+    <div className="relative flex min-h-svh w-full flex-col overflow-hidden bg-ink-950">
+      <section className="relative flex w-full flex-1 items-center justify-center px-4 py-20">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           <div className="glow-orb -right-24 top-10 h-72 w-72 bg-secondary-700/70" />
           <div className="glow-orb -left-20 bottom-0 h-80 w-80 bg-vink-600" />
@@ -208,7 +208,7 @@ function RegisterView() {
         </div>
       </section>
       <Footer />
-    </>
+    </div>
   );
 }
 

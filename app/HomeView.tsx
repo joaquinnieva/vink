@@ -35,11 +35,11 @@ const HomeView = () => {
         <div className="glow-orb bottom-0 left-1/3 h-72 w-72 bg-vink-800/80" />
       </div>
 
-      <Navbar top home />
+      <Navbar wide />
 
       {/* landing section */}
-      <section className="relative flex min-h-screen items-center overflow-hidden pb-16 pt-28 sm:pt-32">
-        <div className="container mx-auto flex flex-col items-center gap-14 px-6 md:flex-row md:gap-10">
+      <section className="relative flex min-h-svh items-center overflow-hidden pb-16 pt-28 sm:pt-32">
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-14 px-6 md:flex-row md:gap-10">
           <div className="flex w-full flex-col items-center text-center md:w-1/2 md:items-start md:text-left">
             <span className="eyebrow mb-6">Tu identidad digital</span>
             <h1 className="max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
@@ -80,12 +80,12 @@ const HomeView = () => {
 
       {/* card features section */}
       <section id="feats" className="relative py-20 sm:py-28">
-        <div className="container mx-auto px-6">
+        <div className="mx-auto w-full max-w-7xl px-6">
           <div className="mx-auto mb-14 max-w-2xl text-center">
             <span className="eyebrow mb-5">{HOME_SECTION_FEATS_SUB}</span>
             <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">{HOME_SECTION_FEATS}</h2>
             <div className="mt-7 flex justify-center">
-              <Link href="/user/joaquinnieva" className="btn-secondary px-5 py-2.5 text-sm">
+              <Link href="/joaquinnieva" className="btn-secondary px-5 py-2.5 text-sm">
                 Ver ejemplo
                 <ArrowRight className="h-4 w-4" />
               </Link>
@@ -126,7 +126,7 @@ const HomeView = () => {
 
       {/* preview section */}
       <section className="relative py-10 sm:py-16">
-        <div className="container mx-auto px-6">
+        <div className="mx-auto w-full max-w-7xl px-6">
           <div className="glass-card flex flex-col items-center gap-10 overflow-hidden p-8 sm:p-12 lg:flex-row lg:justify-between">
             <div className="absolute -left-20 -top-20 h-56 w-56 rounded-full bg-vink-600/20 blur-3xl" aria-hidden="true" />
             <div className="relative max-w-md text-center lg:text-left">
@@ -147,7 +147,7 @@ const HomeView = () => {
 
       {/* card detail section */}
       <section className="relative py-16 sm:py-24">
-        <div className="container mx-auto max-w-5xl space-y-6 px-6">
+        <div className="mx-auto w-full max-w-5xl space-y-6 px-6">
           {cardsDetails.map((card, index) => (
             <article
               key={index}
@@ -170,7 +170,7 @@ const HomeView = () => {
 
       {/* blog section */}
       <section className="relative py-16 sm:py-24">
-        <div className="container mx-auto max-w-4xl px-6">
+        <div className="mx-auto w-full max-w-4xl px-6">
           <Blog />
         </div>
       </section>

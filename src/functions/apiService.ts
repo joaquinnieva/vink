@@ -1,6 +1,7 @@
 import Axios from 'axios';
 import type {
   ApiStatusResponse,
+  LinkMetadata,
   LoginCredentials,
   LoginResponse,
   UserProfile,
@@ -30,6 +31,15 @@ export const registerUser = async (value: LoginCredentials): Promise<ApiStatusRe
 export const getUser = async (param: string): Promise<UserProfile[] | undefined> => {
   try {
     const res = await Axios.get<UserProfile[]>(`${URI_API}/user/${param}`);
+    return res.data;
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const getLinkMetadata = async (url: string): Promise<LinkMetadata | undefined> => {
+  try {
+    const res = await Axios.get<LinkMetadata>(`${URI_API}/metadata`, { params: { url } });
     return res.data;
   } catch (error) {
     console.log(error);

@@ -24,7 +24,7 @@ function Blog() {
             P.D. Para ver mi perfil dale click a mi nombre aca abajo...
           </p>
           <Link
-            href="/user/joaquinnieva"
+            href="/joaquinnieva"
             className="mt-8 inline-flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-3 pr-5 transition hover:border-vink-400/40 hover:bg-vink-500/10"
           >
             <img

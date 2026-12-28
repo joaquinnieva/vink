@@ -33,7 +33,7 @@ function LoginView() {
 
   useEffect(() => {
     if (session && session.username) {
-      router.replace(`/user/${session.username}`);
+      router.replace(`/${session.username}`);
     }
   }, [session, router]);
 
@@ -48,7 +48,7 @@ function LoginView() {
       setLoading(false);
       login(user);
       localAuth('login', { token: user.token, id: user.id, username: user.username, image: user.image });
-      router.replace(`/user/${user.username}`);
+      router.replace(`/${user.username}`);
     } else {
       setLoading(false);
       setError(true);
@@ -63,8 +63,8 @@ function LoginView() {
   }
 
   return (
-    <>
-      <section className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-ink-950 px-4 py-16">
+    <div className="relative flex min-h-svh w-full flex-col overflow-hidden bg-ink-950">
+      <section className="relative flex w-full flex-1 items-center justify-center px-4 py-20">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           <div className="glow-orb -left-24 top-10 h-72 w-72 bg-vink-600" />
           <div className="glow-orb -right-20 bottom-0 h-80 w-80 bg-secondary-700/70" />
@@ -189,7 +189,7 @@ function LoginView() {
         </div>
       </section>
       <Footer />
-    </>
+    </div>
   );
 }
 

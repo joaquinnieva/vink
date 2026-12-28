@@ -4,15 +4,12 @@
 import { Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import Popup from 'reactjs-popup';
-import 'reactjs-popup/dist/index.css';
 import rehypeRaw from 'rehype-raw';
 import remarkGfm from 'remark-gfm';
 import CopyIcon from '@/src/components/CopyIcon/CopyIcon';
 import Editicon from '@/src/components/EditIcon/EditIcon';
-import FormEdit from '@/src/components/Form/Form';
 import Loader from '@/src/components/Loader/Loader';
 import Navbar from '@/src/components/Navbar/Navbar';
 import Toast from '@/src/components/Toast/Toast';
@@ -98,12 +95,12 @@ const ProfileView = ({ username }: ProfileViewProps) => {
 
   return (
     <section
-      className="relative min-h-screen w-full overflow-x-hidden"
+      className={`relative min-h-svh w-full overflow-x-hidden ${userLogged ? 'pt-16' : ''}`}
       style={{ background: profileTheme.color }}
     >
       {/* Loader */}
       {loading && (
-        <div className="flex min-h-screen items-center justify-center gap-3 text-vink-100">
+        <div className="flex min-h-svh items-center justify-center gap-3 text-vink-100">
           <Loader className="h-9 w-9 text-vink-300" />
           <span className="text-sm font-medium">{IN_LOAD}</span>
         </div>
@@ -119,7 +116,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
       {user && (
         <div className="flex w-full justify-center">
           <div
-            className={`relative w-full ${userLogged ? 'min-h-screen pb-24' : 'min-h-screen'}`}
+            className={`relative w-full ${userLogged ? 'min-h-[calc(100svh-4rem)] pb-12' : 'min-h-svh'}`}
             style={{ background: profileTheme.color }}
           >
             {/* Background */}
@@ -144,25 +141,13 @@ const ProfileView = ({ username }: ProfileViewProps) => {
               {/* Profile Photo and button */}
               <header className="relative -mt-12 flex flex-col sm:-mt-14">
                 {userLogged && user.username === userLogged.username && (
-                  <Popup
-                    trigger={
-                      <button
-                        type="button"
-                        className="absolute right-0 top-0 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-ink-950/55 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-vink-300/50 hover:bg-vink-600/80 sm:text-sm"
-                      >
-                        {EDIT_PROFILE}
-                        <Editicon />
-                      </button>
-                    }
-                    modal
-                    nested
+                  <Link
+                    href={`/${user.username}/edit`}
+                    className="absolute right-0 top-0 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-ink-950/55 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:border-vink-300/50 hover:bg-vink-600/80 sm:text-sm"
                   >
-                    {((close: () => void) => (
-                      <div className="modal">
-                        <FormEdit data={user} close={close} onSaved={getDataUser} />
-                      </div>
-                    )) as unknown as ReactNode}
-                  </Popup>
+                    {EDIT_PROFILE}
+                    <Editicon />
+                  </Link>
                 )}
 
                 <div

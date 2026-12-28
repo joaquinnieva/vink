@@ -15,7 +15,7 @@ Este repositorio contiene el **frontend** de la aplicación, construido con Next
 ## Funcionalidades
 
 - Registro e inicio de sesión (incluye acceso con Google).
-- Perfil público accesible mediante `/user/:username`.
+- Perfil público accesible mediante `/:username`.
 - Edición del perfil: nombre, descripción, foto y portada.
 - Enlaces personalizados con botón para copiar al portapapeles.
 - Contenido enriquecido con soporte de Markdown (GFM y HTML).
@@ -72,7 +72,7 @@ La aplicación estará disponible en `http://localhost:3000`.
 | `/`              | Página de inicio                                  |
 | `/login`         | Inicio de sesión                                  |
 | `/register`      | Registro de usuario                               |
-| `/user/:username`| Perfil público del usuario                        |
+| `/:username`| Perfil público del usuario                        |
 | `*`              | Página 404                                        |
 
 > Si el usuario ya tiene sesión iniciada, `/login` y `/register` redirigen a su perfil.
@@ -85,7 +85,7 @@ La aplicación estará disponible en `http://localhost:3000`.
 │   ├── home/               # Redirección de /home a /
 │   ├── login/              # Inicio de sesión
 │   ├── register/           # Registro de usuario
-│   ├── user/[username]/    # Perfil público del usuario
+│   ├── [username]/         # Perfil público del usuario
 │   ├── globals.css         # Estilos globales y configuración de Tailwind
 │   ├── layout.jsx          # Layout raíz y metadata
 │   ├── not-found.jsx       # Página 404
@@ -117,7 +117,7 @@ Endpoints utilizados:
 | ------ | --------------- | ---------------------------- |
 | POST   | `/login`        | Iniciar sesión               |
 | POST   | `/user`         | Registrar usuario            |
-| GET    | `/user/:username` | Obtener datos de un perfil |
+| GET    | `/:username` | Obtener datos de un perfil |
 | PUT    | `/user/:id`     | Editar perfil (requiere token) |
 
 ## Despliegue

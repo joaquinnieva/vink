@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
     openGraph: {
       title: `${username} - Vink`,
       description: `Mira el perfil de ${username}`,
-      url: `https://vink.vercel.app/user/${username}`,
+      url: `https://vink.vercel.app/${username}`,
     },
   };
 }

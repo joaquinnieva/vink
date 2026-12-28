@@ -1,6 +1,6 @@
 const Backarrow = () => {
   return (
-    <svg width="40" height="40" strokeWidth="1.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="24" height="24" strokeWidth="1.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
         d="M16 12H8M8 12L11.5 15.5M8 12L11.5 8.5"
         stroke="currentColor"
