@@ -70,7 +70,30 @@ const findMeta = (html: string, patterns: RegExp[]): string | undefined => {
   return undefined;
 };
 
-const extractMetadata = (html: string) => {
+const findIcon = (html: string, baseUrl: string): string | undefined => {
+  const patterns = [
+    /<link[^>]+rel=["'](?:shortcuts+)?icon["'][^>]*href=["']([^"']+)["']/i,
+    /<link[^>]+href=["']([^"']+)["'][^>]*rel=["'](?:shortcuts+)?icon["']/i,
+    /<link[^>]+rel=["']apple-touch-icon(?:-precomposed)?["'][^>]*href=["']([^"']+)["']/i,
+    /<link[^>]+href=["']([^"']+)["'][^>]*rel=["']apple-touch-icon(?:-precomposed)?["']/i,
+  ];
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) {
+      try {
+        const resolved = new URL(decodeEntities(match[1]), baseUrl);
+        if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+          return resolved.href;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+  return undefined;
+};
+
+const extractMetadata = (html: string, baseUrl: string) => {
   const title =
     findMeta(html, [
       /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']/i,
@@ -94,7 +117,9 @@ const extractMetadata = (html: string) => {
     /<meta[^>]+name=["']twitter:image["'][^>]*content=["']([^"']+)["']/i,
   ]);
 
-  return { title, description, image };
+  const icon = findIcon(html, baseUrl);
+
+  return { title, description, image, icon };
 };
 
 export async function GET(request: Request) {
@@ -130,9 +155,9 @@ export async function GET(request: Request) {
     }
 
     const html = (await response.text()).slice(0, 300000);
-    const metadata = extractMetadata(html);
+    const metadata = extractMetadata(html, response.url || url.href);
 
-    if (!metadata.title && !metadata.description && !metadata.image) {
+    if (!metadata.title && !metadata.description && !metadata.image && !metadata.icon) {
       return NextResponse.json({ status: 'No metadata found' }, { status: 404 });
     }
 

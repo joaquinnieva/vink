@@ -2,11 +2,18 @@ export interface LinkMetadata {
   title?: string;
   description?: string;
   image?: string;
+  icon?: string;
 }
 
 export interface UserLink {
   title: string;
   link: string;
+  featured?: boolean;
+  showIcon?: boolean;
+  hidden?: boolean;
+  icon?: string;
+  type?: 'link' | 'text';
+  text?: string;
 }
 
 export interface UserOptions {
@@ -56,6 +63,16 @@ export interface UserUpdatePayload {
   image?: string;
   background?: string;
   options?: Partial<UserOptions> | Partial<UserOptions>[];
+}
+
+export interface UploadImageResult {
+  id: string;
+  url: string;
+}
+
+export interface UploadFileResult {
+  id: string;
+  url: string;
 }
 
 export interface ApiStatusResponse {

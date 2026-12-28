@@ -4,6 +4,8 @@ import type {
   LinkMetadata,
   LoginCredentials,
   LoginResponse,
+  UploadFileResult,
+  UploadImageResult,
   UserProfile,
   UserUpdatePayload,
 } from '@/src/types/user';
@@ -58,6 +60,41 @@ export const editUser = async (
       },
     };
     const res = await Axios.put<ApiStatusResponse>(`${URI_API}/user/${id}`, value, config);
+    return res.data;
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const uploadFile = async (
+  dataUrl: string,
+  filename: string,
+  contentType: string,
+  token: string
+): Promise<UploadFileResult | undefined> => {
+  try {
+    const res = await Axios.post<UploadFileResult>(
+      `${URI_API}/files`,
+      { data: dataUrl, filename, contentType },
+      { headers: { Authorization: 'Bearer ' + token } }
+    );
+    return res.data;
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const uploadImage = async (
+  dataUrl: string,
+  filename: string,
+  token: string
+): Promise<UploadImageResult | undefined> => {
+  try {
+    const res = await Axios.post<UploadImageResult>(
+      `${URI_API}/media`,
+      { data: dataUrl, filename },
+      { headers: { Authorization: 'Bearer ' + token } }
+    );
     return res.data;
   } catch (error) {
     console.log(error);

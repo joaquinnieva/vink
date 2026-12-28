@@ -1,14 +1,23 @@
 'use client';
 
 /* eslint-disable react-hooks/exhaustive-deps */
-import { Field, FieldArray, Form, Formik } from 'formik';
+import { Field, FieldArray, Form, Formik, type FieldArrayRenderProps } from 'formik';
 import { ListBox, Select } from '@heroui/react';
 import {
   AlertCircle,
   Check,
+  Eye,
+  FileUp,
+  EyeOff,
   GripVertical,
+  Image as ImageIcon,
+  ImagePlus,
+  Link2,
   Plus,
   RotateCcw,
+  Settings2,
+  Star,
+  Undo2,
   X,
 } from 'lucide-react';
 import {
@@ -18,6 +27,8 @@ import {
   type ChangeEvent,
   type ClipboardEvent,
   type FocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
   ADD_LINK,
@@ -35,7 +46,7 @@ import {
   USER_NAME,
   USER_PHOTO,
 } from '../../data/constants';
-import { editUser, getLinkMetadata } from '../../functions/apiService';
+import { editUser, getLinkMetadata, uploadFile, uploadImage } from '../../functions/apiService';
 import { toBase64 } from '../../functions/fileToBlob';
 import localAuth from '../../functions/localAuth';
 import { prepareData } from '../../functions/prepareData';
@@ -77,6 +88,58 @@ const DEFAULT_OPTIONS: UserOptions = {
   textColor: '#f5f3ff',
 };
 
+const SAVING_TEXT = 'Guardando...';
+
+const slugify = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const STORED_MEDIA_PREFIXES = ['/api/media/', '/api/files/'];
+
+const isStoredMedia = (value: string) =>
+  STORED_MEDIA_PREFIXES.some((prefix) => value.trim().startsWith(prefix));
+
+const normalizeUrl = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const url = new URL(withProtocol);
+    return url.hostname.includes('.') ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
+const resolveIcon = (link: UserLink): string => {
+  if (link.icon) return link.icon;
+  const normalized = normalizeUrl(link.link);
+  if (!normalized) return '';
+  try {
+    return `${new URL(normalized).origin}/favicon.ico`;
+  } catch {
+    return '';
+  }
+};
+
+const PreviewFavicon = ({ src }: { src: string }) => {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      className="h-3.5 w-3.5 shrink-0 rounded-sm"
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
 const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
   const [errorFile, setErrorFile] = useState(false);
   const [image, setImage] = useState('');
@@ -89,14 +152,27 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
   const [fetchingTitle, setFetchingTitle] = useState<number | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [openOptions, setOpenOptions] = useState<number | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadImageError, setUploadImageError] = useState('');
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadFileError, setUploadFileError] = useState('');
+  const [copiedShort, setCopiedShort] = useState<number | null>(null);
+  const imageLinkInput = useRef<HTMLInputElement | null>(null);
+  const fileLinkInput = useRef<HTMLInputElement | null>(null);
+  const [undoDelete, setUndoDelete] = useState<{ link: UserLink; index: number } | null>(null);
   const lastFetched = useRef<Record<number, string>>({});
   const dirtyRef = useRef(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragOverRef = useRef<number | null>(null);
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const login = useAuthStore((state) => state.login);
 
   useEffect(() => {
     return () => {
       if (savedTimer.current) clearTimeout(savedTimer.current);
+      if (undoTimer.current) clearTimeout(undoTimer.current);
     };
   }, []);
 
@@ -110,34 +186,32 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
-  const normalizeUrl = (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-    try {
-      const url = new URL(withProtocol);
-      return url.hostname.includes('.') ? url.href : null;
-    } catch {
-      return null;
-    }
-  };
-
   const fillLinkTitle = async (
     rawUrl: string,
     index: number,
     currentTitle: string,
+    currentIcon: string | undefined,
     setFieldValue: (field: string, value: string) => void
   ) => {
+    if (isStoredMedia(rawUrl)) return;
     const url = normalizeUrl(rawUrl);
-    if (!url || currentTitle.trim()) return;
+    if (!url) return;
+    if (currentTitle.trim() && currentIcon) return;
     if (lastFetched.current[index] === url) return;
     lastFetched.current[index] = url;
     setFetchingTitle(index);
     try {
       const metadata = await getLinkMetadata(url);
+      let found = false;
       if (metadata?.title) {
-        setFieldValue(`links.${index}.title`, metadata.title);
-      } else {
+        if (!currentTitle.trim()) setFieldValue(`links.${index}.title`, metadata.title);
+        found = true;
+      }
+      if (metadata?.icon) {
+        setFieldValue(`links.${index}.icon`, metadata.icon);
+        found = true;
+      }
+      if (!found) {
         delete lastFetched.current[index];
       }
     } finally {
@@ -198,6 +272,91 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
     }
   };
 
+  const handleImageLinkUpload = async (
+    event: ChangeEvent<HTMLInputElement>,
+    arrayHelpers: FieldArrayRenderProps
+  ) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+
+    setUploadImageError('');
+    if (!file.type.startsWith('image/')) {
+      setUploadImageError('El archivo debe ser una imagen.');
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setUploadImageError('La imagen no puede superar 4 MB.');
+      return;
+    }
+
+    const raw = localAuth();
+    const session = raw ? (JSON.parse(raw) as AuthSession | null) : null;
+    if (!session?.token) {
+      setUploadImageError('Tu sesión expiró. Iniciá sesión nuevamente.');
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const dataUrl = await toBase64(file);
+      const uploaded = await uploadImage(dataUrl, file.name, session.token);
+      if (!uploaded?.url) {
+        setUploadImageError('No se pudo subir la imagen. Intentá de nuevo.');
+        return;
+      }
+      const title = file.name.replace(/.[^.]+$/, '').trim() || 'Imagen';
+      arrayHelpers.push({ title, link: uploaded.url, type: 'link' });
+    } catch {
+      setUploadImageError('No se pudo subir la imagen. Intentá de nuevo.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleFileLinkUpload = async (
+    event: ChangeEvent<HTMLInputElement>,
+    arrayHelpers: FieldArrayRenderProps
+  ) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+
+    setUploadFileError('');
+    if (file.size > 8 * 1024 * 1024) {
+      setUploadFileError('El archivo no puede superar 8 MB.');
+      return;
+    }
+
+    const raw = localAuth();
+    const session = raw ? (JSON.parse(raw) as AuthSession | null) : null;
+    if (!session?.token) {
+      setUploadFileError('Tu sesión expiró. Iniciá sesión nuevamente.');
+      return;
+    }
+
+    setUploadingFile(true);
+    try {
+      const dataUrl = await toBase64(file);
+      const uploaded = await uploadFile(
+        dataUrl,
+        file.name,
+        file.type || 'application/octet-stream',
+        session.token
+      );
+      if (!uploaded?.url) {
+        setUploadFileError('No se pudo subir el archivo. Verificá el tipo y tamaño.');
+        return;
+      }
+      const title = file.name.replace(/\.[^.]+$/, '').trim() || 'Archivo';
+      arrayHelpers.push({ title, link: uploaded.url, type: 'link' });
+    } catch {
+      setUploadFileError('No se pudo subir el archivo. Intentá de nuevo.');
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
   const dataOptions = data?.options?.[0];
   const profileTheme = getProfileTheme(dataOptions);
   const imageSrc = image || (data?.image !== SAMPLE_IMAGE ? data?.image : '');
@@ -230,6 +389,9 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
           if (hasChanges && !window.confirm('Hay cambios sin guardar. ¿Descartarlos?')) return;
           onCancel();
         };
+
+        const previewLinks = values.links.filter((link) => !link.hidden).slice(0, 4);
+        const hasLinks = values.links.length > 0;
 
         const preview = (
           <div
@@ -284,24 +446,137 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                 </p>
               )}
               <div className="mt-4 flex flex-col gap-2">
-                {(values.links.length > 0 ? values.links : [{ title: MY_LINK, link: '' }])
-                  .slice(0, 4)
-                  .map((link, index) => (
+                {previewLinks.map((link, index) => {
+                  if (link.type === 'text') {
+                    return (
+                      <div
+                        key={index}
+                        className={`line-clamp-2 whitespace-pre-wrap px-3 py-2 text-center text-xs opacity-90 ${
+                          values.options.buttonRadius
+                        } ${link.featured ? 'font-semibold' : ''}`}
+                        style={{
+                          color: values.options.textColor,
+                          background: link.featured
+                            ? values.options.buttonColor
+                            : 'rgba(255,255,255,0.08)',
+                        }}
+                      >
+                        {link.text || 'Texto libre'}
+                      </div>
+                    );
+                  }
+                  const iconSrc = link.showIcon ? resolveIcon(link) : '';
+                  return (
                     <div
                       key={index}
-                      className={`truncate px-3 py-2 text-center text-xs font-semibold shadow ${values.options.buttonRadius}`}
+                      className={`flex items-center justify-center gap-1.5 truncate px-3 text-center text-xs font-semibold shadow ${
+                        values.options.buttonRadius
+                      } ${
+                        link.featured
+                          ? 'py-2.5 text-sm ring-2 ring-white/25'
+                          : 'py-2'
+                      }`}
                       style={{
                         background: values.options.buttonColor,
                         color: values.options.buttonText,
                       }}
                     >
-                      {link.title.trim() || 'Título del enlace'}
+                      {iconSrc && <PreviewFavicon src={iconSrc} />}
+                      <span className="truncate">
+                        {link.title.trim() || 'Título del enlace'}
+                      </span>
                     </div>
-                  ))}
+                  );
+                })}
+                {!hasLinks && (
+                  <div
+                    className={`truncate px-3 py-2 text-center text-xs font-semibold shadow ${values.options.buttonRadius}`}
+                    style={{
+                      background: values.options.buttonColor,
+                      color: values.options.buttonText,
+                    }}
+                  >
+                    {MY_LINK}
+                  </div>
+                )}
+                {hasLinks && previewLinks.length === 0 && (
+                  <p className="text-center text-[11px] opacity-60" style={{ color: values.options.textColor }}>
+                    Todos los enlaces están ocultos.
+                  </p>
+                )}
               </div>
             </div>
           </div>
         );
+
+        const beginPointerDrag = (
+          event: ReactPointerEvent<HTMLDivElement>,
+          index: number,
+          arrayHelpers: FieldArrayRenderProps
+        ) => {
+          if (event.pointerType === 'mouse' && event.button !== 0) return;
+          event.preventDefault();
+          setDragIndex(index);
+          setOverIndex(index);
+          dragOverRef.current = index;
+
+          const handleMove = (moveEvent: PointerEvent) => {
+            moveEvent.preventDefault();
+            let dest = 0;
+            rowRefs.current.forEach((row, rowIndex) => {
+              if (!row) return;
+              const rect = row.getBoundingClientRect();
+              if (moveEvent.clientY > rect.top + rect.height / 2) {
+                dest = rowIndex;
+              }
+            });
+            if (dest !== dragOverRef.current) {
+              dragOverRef.current = dest;
+              setOverIndex(dest);
+            }
+          };
+
+          const finish = () => {
+            window.removeEventListener('pointermove', handleMove);
+            window.removeEventListener('pointerup', finish);
+            window.removeEventListener('pointercancel', finish);
+            const dest = dragOverRef.current;
+            if (dest !== null && dest !== index) {
+              arrayHelpers.move(index, dest);
+              setOpenOptions(null);
+            }
+            dragOverRef.current = null;
+            setDragIndex(null);
+            setOverIndex(null);
+          };
+
+          window.addEventListener('pointermove', handleMove, { passive: false });
+          window.addEventListener('pointerup', finish);
+          window.addEventListener('pointercancel', finish);
+        };
+
+        const handleDragKey = (
+          event: ReactKeyboardEvent<HTMLDivElement>,
+          index: number,
+          arrayHelpers: FieldArrayRenderProps
+        ) => {
+          if (event.key === 'ArrowUp' && index > 0) {
+            event.preventDefault();
+            arrayHelpers.move(index, index - 1);
+            setOpenOptions(null);
+          } else if (event.key === 'ArrowDown' && index < values.links.length - 1) {
+            event.preventDefault();
+            arrayHelpers.move(index, index + 1);
+            setOpenOptions(null);
+          }
+        };
+
+        const toggleOption = (
+          field: 'featured' | 'showIcon' | 'hidden',
+          index: number
+        ) => {
+          setFieldValue(`links.${index}.${field}`, !values.links[index][field]);
+        };
 
         return (
           <Form className="space-y-6 text-vink-100">
@@ -594,6 +869,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                       </div>
                     </div>
                   </div>
+
                   {/* Botón */}
                   <div className="mt-6 border-t border-white/10 pt-6">
                     <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-vink-200/55">
@@ -728,7 +1004,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                     <div>
                       <h2 className="text-base font-bold text-vink-50">{USER_LINK}</h2>
                       <p className="mt-1 text-sm text-vink-200/60">
-                        Arrastra el ícono para reordenar. El título se completa al pegar un link.
+                        Arrastrá el ícono para reordenar. El título se completa al pegar un link.
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-vink-200/60">
@@ -741,110 +1017,278 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                     render={(arrayHelpers) => (
                       <div className="space-y-3">
                         {values.links.map((_link, index) => {
-                          const rawLink = values.links[index].link;
+                          const link = values.links[index];
+                          const isText = link.type === 'text';
+                          const rawLink = link.link;
                           const invalidLink =
-                            rawLink.trim() !== '' && normalizeUrl(rawLink) === null;
+                            !isText &&
+                            !isStoredMedia(rawLink) &&
+                            rawLink.trim() !== '' &&
+                            normalizeUrl(rawLink) === null;
+                          const hasCustomOptions = Boolean(
+                            link.featured || link.showIcon || link.hidden || isText
+                          );
 
                           return (
-                            <div key={index}>
+                            <div
+                              key={index}
+                              ref={(element) => {
+                                rowRefs.current[index] = element;
+                              }}
+                              className="space-y-2"
+                            >
                               <div
-                                className={`flex flex-col gap-2 rounded-xl border border-transparent p-1 transition sm:flex-row sm:items-center ${
-                                  dragIndex !== null && overIndex === index && dragIndex !== index
+                                className={`rounded-xl border p-2 transition ${
+                                  dragIndex !== null &&
+                                  overIndex === index &&
+                                  dragIndex !== index
                                     ? 'border-vink-400/60 bg-vink-500/5'
-                                    : ''
-                                } ${dragIndex === index ? 'opacity-50' : ''}`}
-                                onDragOver={(event) => {
-                                  if (dragIndex === null) return;
-                                  event.preventDefault();
-                                  event.dataTransfer.dropEffect = 'move';
-                                  if (overIndex !== index) setOverIndex(index);
-                                }}
-                                onDragLeave={(event) => {
-                                  if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-                                    setOverIndex((current) =>
-                                      current === index ? null : current
-                                    );
-                                  }
-                                }}
-                                onDrop={(event) => {
-                                  event.preventDefault();
-                                  if (dragIndex !== null && dragIndex !== index) {
-                                    arrayHelpers.move(dragIndex, index);
-                                  }
-                                  setDragIndex(null);
-                                  setOverIndex(null);
-                                }}
+                                    : 'border-transparent'
+                                } ${dragIndex === index ? 'opacity-50' : ''} ${
+                                  link.hidden && dragIndex !== index ? 'opacity-60' : ''
+                                }`}
                               >
-                                <div
-                                  draggable
-                                  onDragStart={(event) => {
-                                    setDragIndex(index);
-                                    event.dataTransfer.effectAllowed = 'move';
-                                    event.dataTransfer.setData('text/plain', String(index));
-                                  }}
-                                  onDragEnd={() => {
-                                    setDragIndex(null);
-                                    setOverIndex(null);
-                                  }}
-                                  className="inline-flex h-10 w-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-vink-200/50 transition hover:bg-vink-500/10 hover:text-vink-100 active:cursor-grabbing"
-                                  aria-label={`Reordenar enlace ${index + 1}`}
-                                  title="Arrastrar para reordenar"
-                                >
-                                  <GripVertical className="h-4 w-4" />
-                                </div>
-                                <Field
-                                  autoComplete="off"
-                                  placeholder={
-                                    fetchingTitle === index ? 'Obteniendo título...' : 'Título'
-                                  }
-                                  className="field-input min-w-0 flex-1"
-                                  name={`links.${index}.title`}
-                                />
-                                <Field
-                                  autoComplete="off"
-                                  placeholder="https://ejemplo.com"
-                                  aria-invalid={invalidLink}
-                                  className={`field-input min-w-0 flex-1 ${
-                                    invalidLink ? 'border-rose-400/60' : ''
-                                  }`}
-                                  name={`links.${index}.link`}
-                                  onPaste={(event: ClipboardEvent<HTMLInputElement>) =>
-                                    fillLinkTitle(
-                                      event.clipboardData.getData('text'),
-                                      index,
-                                      values.links[index].title,
-                                      setFieldValue
-                                    )
-                                  }
-                                  onBlur={(event: FocusEvent<HTMLInputElement>) =>
-                                    fillLinkTitle(
-                                      event.currentTarget.value,
-                                      index,
-                                      values.links[index].title,
-                                      setFieldValue
-                                    )
-                                  }
-                                />
-                                <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
-                                  <button
-                                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-vink-200/70 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-200 ${
-                                      values.links.length <= 1 ? 'invisible' : ''
-                                    }`}
-                                    type="button"
-                                    onClick={() => arrayHelpers.remove(index)}
-                                    aria-label={`Eliminar enlace ${index + 1}`}
+                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                  <div
+                                    role="button"
+                                    tabIndex={0}
+                                    onPointerDown={(event) =>
+                                      beginPointerDrag(event, index, arrayHelpers)
+                                    }
+                                    onKeyDown={(event) =>
+                                      handleDragKey(event, index, arrayHelpers)
+                                    }
+                                    className="inline-flex h-10 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-vink-200/50 transition hover:bg-vink-500/10 hover:text-vink-100 focus:outline-hidden focus:ring-2 focus:ring-vink-300/70 active:cursor-grabbing"
+                                    aria-label={`Reordenar enlace ${index + 1}`}
+                                    title="Arrastrá para reordenar (o usá flechas arriba/abajo)"
                                   >
-                                    <X className="h-4 w-4" />
-                                  </button>
+                                    <GripVertical className="h-4 w-4" />
+                                  </div>
+
+                                  {isText ? (
+                                    <Field
+                                      as="textarea"
+                                      rows={2}
+                                      autoComplete="off"
+                                      placeholder="Escribí un texto libre (aviso, horario, información…)"
+                                      className="field-input min-h-11 min-w-0 flex-1 resize-y py-2.5"
+                                      name={`links.${index}.text`}
+                                    />
+                                  ) : (
+                                    <>
+                                      <Field
+                                        autoComplete="off"
+                                        placeholder={
+                                          fetchingTitle === index ? 'Obteniendo título...' : 'Título'
+                                        }
+                                        className="field-input min-w-0 flex-1"
+                                        name={`links.${index}.title`}
+                                      />
+                                      <Field
+                                        autoComplete="off"
+                                        placeholder="https://ejemplo.com"
+                                        aria-invalid={invalidLink}
+                                        className={`field-input min-w-0 flex-1 ${
+                                          invalidLink ? 'border-rose-400/60' : ''
+                                        }`}
+                                        name={`links.${index}.link`}
+                                        onPaste={(event: ClipboardEvent<HTMLInputElement>) =>
+                                          fillLinkTitle(
+                                            event.clipboardData.getData('text'),
+                                            index,
+                                            values.links[index].title,
+                                            values.links[index].icon,
+                                            setFieldValue
+                                          )
+                                        }
+                                        onBlur={(event: FocusEvent<HTMLInputElement>) =>
+                                          fillLinkTitle(
+                                            event.currentTarget.value,
+                                            index,
+                                            values.links[index].title,
+                                            values.links[index].icon,
+                                            setFieldValue
+                                          )
+                                        }
+                                      />
+                                    </>
+                                  )}
+
+                                  <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setOpenOptions((current) =>
+                                          current === index ? null : index
+                                        )
+                                      }
+                                      aria-expanded={openOptions === index}
+                                      aria-label={`Opciones del enlace ${index + 1}`}
+                                      title="Estilo del enlace"
+                                      className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+                                        hasCustomOptions
+                                          ? 'border-vink-400/40 bg-vink-500/15 text-vink-100'
+                                          : 'border-white/10 bg-white/5 text-vink-200/70 hover:bg-white/10 hover:text-white'
+                                      }`}
+                                    >
+                                      <Settings2 className="h-4 w-4" />
+                                      {hasCustomOptions && (
+                                        <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-vink-300" />
+                                      )}
+                                    </button>
+                                    <button
+                                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-vink-200/70 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-200 ${
+                                        values.links.length <= 1 ? 'invisible' : ''
+                                      }`}
+                                      type="button"
+                                      onClick={() => {
+                                        const removed = values.links[index];
+                                        arrayHelpers.remove(index);
+                                        setOpenOptions(null);
+                                        const entry = { link: removed, index };
+                                        setUndoDelete(entry);
+                                        if (undoTimer.current) clearTimeout(undoTimer.current);
+                                        undoTimer.current = setTimeout(() => {
+                                          setUndoDelete(null);
+                                        }, 6000);
+                                      }}
+                                      aria-label={`Eliminar enlace ${index + 1}`}
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </button>
+                                  </div>
                                 </div>
+
+                                {openOptions === index && (
+                                  <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs">
+                                    {!isText && (
+                                      <button
+                                        type="button"
+                                        disabled={!slugify(link.title)}
+                                        onClick={() => {
+                                          const slug = slugify(link.title);
+                                          if (!slug) return;
+                                          const url = `${window.location.origin}/${data.username}/${slug}`;
+                                          navigator.clipboard.writeText(url);
+                                          setCopiedShort(index);
+                                          setTimeout(() => {
+                                            setCopiedShort((current) =>
+                                              current === index ? null : current
+                                            );
+                                          }, 1500);
+                                        }}
+                                        title="Copia vink…/<usuario>/<título>"
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-semibold text-vink-200/70 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        {copiedShort === index ? (
+                                          <Check className="h-3.5 w-3.5 text-emerald-300" />
+                                        ) : (
+                                          <Link2 className="h-3.5 w-3.5" />
+                                        )}
+                                        {copiedShort === index
+                                          ? 'Enlace corto copiado'
+                                          : 'Copiar enlace corto'}
+                                      </button>
+                                    )}
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-semibold uppercase tracking-[0.1em] text-vink-200/50">
+                                        Tipo
+                                      </span>
+                                      <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setFieldValue(`links.${index}.type`, 'link')
+                                          }
+                                          className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                                            !isText
+                                              ? 'bg-vink-500/30 text-white'
+                                              : 'text-vink-200/60 hover:text-white'
+                                          }`}
+                                        >
+                                          Enlace
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setFieldValue(`links.${index}.type`, 'text')
+                                          }
+                                          className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                                            isText
+                                              ? 'bg-vink-500/30 text-white'
+                                              : 'text-vink-200/60 hover:text-white'
+                                          }`}
+                                        >
+                                          Texto libre
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleOption('featured', index)}
+                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-semibold transition ${
+                                          link.featured
+                                            ? 'border-vink-400/50 bg-vink-500/20 text-white'
+                                            : 'border-white/10 bg-white/5 text-vink-200/65 hover:bg-white/10 hover:text-white'
+                                        }`}
+                                      >
+                                        <Star className="h-3.5 w-3.5" />
+                                        Destacado
+                                      </button>
+                                      {!isText && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            toggleOption('showIcon', index);
+                                            if (!link.showIcon) {
+                                              fillLinkTitle(
+                                                link.link,
+                                                index,
+                                                link.title,
+                                                link.icon,
+                                                setFieldValue
+                                              );
+                                            }
+                                          }}
+                                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-semibold transition ${
+                                            link.showIcon
+                                              ? 'border-vink-400/50 bg-vink-500/20 text-white'
+                                              : 'border-white/10 bg-white/5 text-vink-200/65 hover:bg-white/10 hover:text-white'
+                                          }`}
+                                        >
+                                          <ImageIcon className="h-3.5 w-3.5" />
+                                          Ícono
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleOption('hidden', index)}
+                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-semibold transition ${
+                                          link.hidden
+                                            ? 'border-amber-300/40 bg-amber-300/15 text-amber-100'
+                                            : 'border-white/10 bg-white/5 text-vink-200/65 hover:bg-white/10 hover:text-white'
+                                        }`}
+                                      >
+                                        {link.hidden ? (
+                                          <EyeOff className="h-3.5 w-3.5" />
+                                        ) : (
+                                          <Eye className="h-3.5 w-3.5" />
+                                        )}
+                                        {link.hidden ? 'Oculto' : 'Ocultar'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
                               </div>
+
                               {fetchingTitle === index && (
-                                <p className="mt-1 pl-10 text-[11px] text-vink-300/70">
+                                <p className="pl-10 text-[11px] text-vink-300/70">
                                   Buscando título automáticamente...
                                 </p>
                               )}
                               {invalidLink && (
-                                <p className="mt-1 flex items-center gap-1 pl-10 text-[11px] text-rose-300">
+                                <p className="flex items-center gap-1 pl-10 text-[11px] text-rose-300">
                                   <AlertCircle className="h-3 w-3" />
                                   Ingresá una URL válida (ej. https://ejemplo.com)
                                 </p>
@@ -852,14 +1296,88 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                             </div>
                           );
                         })}
-                        <button
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-vink-400/25 bg-vink-500/5 px-4 py-2.5 text-xs font-semibold text-vink-200 transition hover:border-vink-400/50 hover:bg-vink-500/10"
-                          type="button"
-                          onClick={() => arrayHelpers.push({ title: '', link: '' })}
-                        >
-                          <Plus className="h-4 w-4" />
-                          {ADD_LINK}
-                        </button>
+
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          <button
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-vink-400/25 bg-vink-500/5 px-4 py-2.5 text-xs font-semibold text-vink-200 transition hover:border-vink-400/50 hover:bg-vink-500/10"
+                            type="button"
+                            onClick={() => arrayHelpers.push({ title: '', link: '' })}
+                          >
+                            <Plus className="h-4 w-4" />
+                            {ADD_LINK}
+                          </button>
+                          <button
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-vink-400/25 bg-vink-500/5 px-4 py-2.5 text-xs font-semibold text-vink-200 transition hover:border-vink-400/50 hover:bg-vink-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                            type="button"
+                            disabled={uploadingImage}
+                            onClick={() => imageLinkInput.current?.click()}
+                          >
+                            {uploadingImage ? (
+                              <Loader />
+                            ) : (
+                              <ImagePlus className="h-4 w-4" />
+                            )}
+                            {uploadingImage ? 'Subiendo...' : 'Subir imagen'}
+                          </button>
+                          <button
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-vink-400/25 bg-vink-500/5 px-4 py-2.5 text-xs font-semibold text-vink-200 transition hover:border-vink-400/50 hover:bg-vink-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                            type="button"
+                            disabled={uploadingFile}
+                            onClick={() => fileLinkInput.current?.click()}
+                          >
+                            {uploadingFile ? (
+                              <Loader />
+                            ) : (
+                              <FileUp className="h-4 w-4" />
+                            )}
+                            {uploadingFile ? 'Subiendo...' : 'Subir archivo'}
+                          </button>
+                          <input
+                            ref={imageLinkInput}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            className="hidden"
+                            onChange={(event) => handleImageLinkUpload(event, arrayHelpers)}
+                          />
+                          <input
+                            ref={fileLinkInput}
+                            type="file"
+                            accept="application/pdf,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,text/markdown,application/json,audio/*,video/*"
+                            className="hidden"
+                            onChange={(event) => handleFileLinkUpload(event, arrayHelpers)}
+                          />
+                        </div>
+                        {(uploadImageError || uploadFileError) && (
+                          <p className="flex items-center gap-1 text-[11px] text-rose-300">
+                            <AlertCircle className="h-3 w-3" />
+                            {uploadImageError || uploadFileError}
+                          </p>
+                        )}
+
+                        {undoDelete && (
+                          <div
+                            role="status"
+                            className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/20 bg-amber-300/10 px-4 py-2.5 text-xs text-amber-100"
+                          >
+                            <span>Enlace eliminado.</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const restoreIndex = Math.min(
+                                  undoDelete.index,
+                                  values.links.length
+                                );
+                                arrayHelpers.insert(restoreIndex, undoDelete.link);
+                                setUndoDelete(null);
+                                if (undoTimer.current) clearTimeout(undoTimer.current);
+                              }}
+                              className="inline-flex items-center gap-1.5 font-semibold text-white underline decoration-white/40 underline-offset-2 transition hover:text-vink-200"
+                            >
+                              <Undo2 className="h-3.5 w-3.5" />
+                              Deshacer
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
                   />
@@ -908,11 +1426,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                   Cancelar
                 </button>
                 {loading || saved ? (
-                  <button
-                    type="submit"
-                    disabled
-                    className="btn-primary px-5 py-2.5 opacity-80"
-                  >
+                  <button type="submit" disabled className="btn-primary px-5 py-2.5 opacity-80">
                     <Loader className="h-5 w-5" />
                     {saved ? 'Guardado' : SAVING_TEXT}
                   </button>
@@ -933,7 +1447,5 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
     </Formik>
   );
 };
-
-const SAVING_TEXT = 'Guardando...';
 
 export default FormEdit;

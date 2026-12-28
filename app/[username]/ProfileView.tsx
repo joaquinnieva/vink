@@ -25,6 +25,32 @@ interface ProfileViewProps {
   username: string;
 }
 
+const Favicon = ({ src }: { src: string }) => {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      className="h-5 w-5 shrink-0 rounded"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+};
+
+const getIconSrc = (link: UserLink): string => {
+  if (link.icon) return link.icon;
+  const raw = link.link.trim();
+  if (!raw) return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return `${url.origin}/favicon.ico`;
+  } catch {
+    return '';
+  }
+};
+
 const ProfileView = ({ username }: ProfileViewProps) => {
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState(false);
@@ -63,7 +89,10 @@ const ProfileView = ({ username }: ProfileViewProps) => {
   };
 
   const handleCopy = (link: UserLink) => {
-    navigator.clipboard.writeText(link.link);
+    const value = link.link.startsWith('/')
+      ? `${window.location.origin}${link.link}`
+      : link.link;
+    navigator.clipboard.writeText(value);
     setNotification(true);
     setTimeout(() => {
       setNotification(false);
@@ -212,33 +241,66 @@ const ProfileView = ({ username }: ProfileViewProps) => {
               {/* Links */}
               <div className={user.description ? 'mt-8' : 'mt-6'}>
                 <div className="flex flex-col gap-3">
-                  {user.links?.map((link, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <a
-                        href={link.link}
-                        rel="noreferrer"
-                        target="_blank"
-                        className={`flex-1 px-5 py-3 text-center font-medium shadow-[0_10px_30px_-15px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5 hover:brightness-110 ${
-                          profileTheme.buttonRadius
-                        }`}
-                        style={{
-                          background: profileTheme.buttonColor,
-                          color: profileTheme.buttonText,
-                        }}
-                      >
-                        {link.title}
-                      </a>
-                      <button
-                        type="button"
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur transition hover:bg-white/20"
-                        style={{ color: profileTheme.textColor }}
-                        onClick={() => handleCopy(link)}
-                        aria-label={`Copiar enlace ${link.title}`}
-                      >
-                        <CopyIcon className="h-5 w-5 text-current" />
-                      </button>
-                    </div>
-                  ))}
+                  {user.links
+                    ?.filter((link) => !link.hidden)
+                    .map((link, index) => {
+                      if (link.type === 'text') {
+                        return (
+                          <div
+                            key={index}
+                            className={`w-full whitespace-pre-wrap break-words px-5 py-4 text-left text-sm leading-relaxed backdrop-blur transition sm:text-base ${
+                              profileTheme.buttonRadius
+                            } ${link.featured ? 'font-medium' : ''}`}
+                            style={{
+                              color: profileTheme.textColor,
+                              background: link.featured
+                                ? profileTheme.buttonColor
+                                : 'rgba(255,255,255,0.08)',
+                              border: `1px solid ${
+                                link.featured
+                                  ? 'transparent'
+                                  : 'rgba(255,255,255,0.14)'
+                              }`,
+                            }}
+                          >
+                            {link.text || link.title}
+                          </div>
+                        );
+                      }
+                      const iconSrc = link.showIcon ? getIconSrc(link) : '';
+                      return (
+                        <div key={index} className="flex items-center gap-2">
+                          <a
+                            href={link.link}
+                            rel="noreferrer"
+                            target="_blank"
+                            className={`flex flex-1 items-center justify-center gap-2 px-5 text-center font-medium shadow-[0_10px_30px_-15px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5 hover:brightness-110 ${
+                              profileTheme.buttonRadius
+                            } ${
+                              link.featured
+                                ? 'py-4 text-base font-semibold ring-2 ring-white/25 sm:text-lg'
+                                : 'py-3'
+                            }`}
+                            style={{
+                              background: profileTheme.buttonColor,
+                              color: profileTheme.buttonText,
+                            }}
+                          >
+                            {iconSrc && <Favicon src={iconSrc} />}
+                            <span className="min-w-0 truncate">{link.title}</span>
+                          </a>
+                          <button
+                            type="button"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur transition hover:bg-white/20"
+                            style={{ color: profileTheme.textColor }}
+                            onClick={() => handleCopy(link)}
+                            aria-label={`Copiar enlace ${link.title}`}
+                          >
+                            <CopyIcon className="h-5 w-5 text-current" />
+                          </button>
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
             </div>
