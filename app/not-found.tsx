@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HOME } from '@/src/data/constants';
-import './not-found.css';
 
 export const metadata: Metadata = {
   title: '404 - Vink',
@@ -10,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="container-404 relative flex min-h-svh w-full items-center justify-center overflow-hidden bg-ink-950 px-6 py-20">
+    <div className="relative mx-auto flex min-h-svh w-full max-w-7xl items-center justify-center overflow-hidden bg-ink-950 px-4 py-20 sm:px-6 lg:px-8">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="glow-orb left-[10%] top-[15%] h-72 w-72 bg-vink-600" />
         <div className="glow-orb bottom-[10%] right-[10%] h-80 w-80 bg-secondary-700/70" />

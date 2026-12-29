@@ -1,5 +1,3 @@
-import './Landing.css';
-
 interface LandingProps {
   className?: string;
 }

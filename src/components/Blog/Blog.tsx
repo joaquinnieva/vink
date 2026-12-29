@@ -3,7 +3,7 @@ import { IMG_JN } from '../../data/constants';
 
 function Blog() {
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-7xl">
       <article className="glass-card overflow-hidden p-8 sm:p-10">
         <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-secondary-600/15 blur-3xl" aria-hidden="true" />
         <div className="relative">

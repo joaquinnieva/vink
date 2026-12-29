@@ -8,13 +8,8 @@ import { LOGIN, LOGOUT, PROFILE, REGISTER, SAMPLE_IMAGE } from '../../data/const
 import localAuth from '../../functions/localAuth';
 import useAuthStore from '../../store/authStore';
 import VinkIcon from '../VinkIcon/VinkIcon';
-import './Navbar.css';
 
-interface NavbarProps {
-  wide?: boolean;
-}
-
-function Navbar({ wide = false }: NavbarProps) {
+function Navbar() {
   const user = useAuthStore((state) => state.session);
   const logout = useAuthStore((state) => state.logout);
   const router = useRouter();
@@ -41,13 +36,7 @@ function Navbar({ wide = false }: NavbarProps) {
 
   return (
     <nav className={navClass}>
-      <div
-        className={
-          wide
-            ? 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8'
-            : 'mx-auto w-full max-w-3xl px-5 sm:px-8'
-        }
-      >
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative flex h-16 items-center justify-between">
           <div className="flex justify-start">
             <div className="flex shrink-0 items-center">

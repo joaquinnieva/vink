@@ -5,7 +5,7 @@ import VinkIcon from '../VinkIcon/VinkIcon';
 function FooterHome() {
   return (
     <footer className="relative border-t border-white/10 bg-ink-950/60">
-      <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-5 px-6 py-8 text-vink-200/60 sm:flex-row">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-5 px-4 py-8 text-vink-200/60 sm:flex-row sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center">
           <VinkIcon className="drop-shadow-[0_0_24px_rgba(139,92,246,0.4)]" height={40} width={120} complete />
         </Link>

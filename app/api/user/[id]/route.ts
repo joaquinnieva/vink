@@ -2,8 +2,19 @@ import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import { verifyRequestToken } from '@/src/lib/auth';
 import { connectDB } from '@/src/lib/db';
+import StoredFile from '@/src/lib/models/File';
+import StoredImage from '@/src/lib/models/Image';
 import User, { type IUser } from '@/src/lib/models/User';
-import type { UserUpdatePayload } from '@/src/types/user';
+import type { UserLink, UserUpdatePayload } from '@/src/types/user';
+
+const STORED_MEDIA_RE = /^\/api\/(files|media)\/([a-f0-9]{24})$/i;
+
+const extractStoredMedia = (value: unknown): { kind: 'files' | 'media'; id: string } | null => {
+  if (typeof value !== 'string') return null;
+  const match = value.trim().match(STORED_MEDIA_RE);
+  if (!match) return null;
+  return { kind: match[1].toLowerCase() as 'files' | 'media', id: match[2] };
+};
 
 const ALLOWED_UPDATE_FIELDS: (keyof UserUpdatePayload)[] = [
   'username',
@@ -63,10 +74,55 @@ export async function PUT(request: Request, { params }: RouteParams) {
     }
 
     await connectDB();
+    const existingUser = await User.findById(id);
+    if (!existingUser) {
+      return NextResponse.json({ status: 'User not found' }, { status: 404 });
+    }
+
+    const previousLinks = Array.isArray(existingUser.links)
+      ? (existingUser.links as UserLink[])
+      : [];
+    const nextLinks =
+      body && body.links !== undefined
+        ? Array.isArray(body.links)
+          ? body.links
+          : []
+        : previousLinks;
+
+    const remainingRefs = new Set<string>();
+    for (const link of nextLinks) {
+      const ref = extractStoredMedia(link?.link);
+      if (ref) remainingRefs.add(`${ref.kind}:${ref.id}`);
+    }
+
+    const fileIdsToDelete: string[] = [];
+    const mediaIdsToDelete: string[] = [];
+    const removedRefs = new Set<string>();
+    for (const link of previousLinks) {
+      const ref = extractStoredMedia(link?.link);
+      if (!ref) continue;
+      const key = `${ref.kind}:${ref.id}`;
+      if (remainingRefs.has(key) || removedRefs.has(key)) continue;
+      removedRefs.add(key);
+      if (ref.kind === 'files') fileIdsToDelete.push(ref.id);
+      else mediaIdsToDelete.push(ref.id);
+    }
+
     const updatedUser = await User.findByIdAndUpdate(id, updateData, { new: true });
 
     if (!updatedUser) {
       return NextResponse.json({ status: 'User not found' }, { status: 404 });
+    }
+
+    if (fileIdsToDelete.length > 0 || mediaIdsToDelete.length > 0) {
+      await Promise.all([
+        fileIdsToDelete.length > 0
+          ? StoredFile.deleteMany({ _id: { $in: fileIdsToDelete }, ownerId: decodedToken.id })
+          : null,
+        mediaIdsToDelete.length > 0
+          ? StoredImage.deleteMany({ _id: { $in: mediaIdsToDelete }, ownerId: decodedToken.id })
+          : null,
+      ]);
     }
 
     return NextResponse.json({ status: 'User updated' }, { status: 200 });
