@@ -3,8 +3,6 @@ import { verifyRequestToken } from '@/src/lib/auth';
 import { connectDB } from '@/src/lib/db';
 import StoredFile from '@/src/lib/models/File';
 
-const MAX_BYTES = 8 * 1024 * 1024;
-
 const ALLOWED_TYPES = new Set([
   'application/pdf',
   'application/zip',
@@ -63,10 +61,6 @@ export async function POST(request: Request) {
   if (buffer.length === 0) {
     return NextResponse.json({ status: 'Invalid file data' }, { status: 400 });
   }
-  if (buffer.length > MAX_BYTES) {
-    return NextResponse.json({ status: 'File too large' }, { status: 413 });
-  }
-
   const filename =
     typeof body.filename === 'string' && body.filename.trim()
       ? body.filename.trim().replace(/[\\/\x00-\x1f]/g, '').slice(0, 200)

@@ -141,7 +141,6 @@ const PreviewFavicon = ({ src }: { src: string }) => {
 };
 
 const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
-  const [errorFile, setErrorFile] = useState(false);
   const [image, setImage] = useState('');
   const [imageError, setImageError] = useState(false);
   const [background, setBackground] = useState('');
@@ -264,12 +263,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
   ) => {
     const file = event.currentTarget.files?.[0];
     if (!file) return;
-    if (file.size < 4000000) {
-      toBase64(file).then(onLoaded);
-      setErrorFile(false);
-    } else {
-      setErrorFile(true);
-    }
+    toBase64(file).then(onLoaded);
   };
 
   const handleImageLinkUpload = async (
@@ -285,11 +279,6 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
       setUploadImageError('El archivo debe ser una imagen.');
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setUploadImageError('La imagen no puede superar 4 MB.');
-      return;
-    }
-
     const raw = localAuth();
     const session = raw ? (JSON.parse(raw) as AuthSession | null) : null;
     if (!session?.token) {
@@ -323,10 +312,6 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
     if (!file) return;
 
     setUploadFileError('');
-    if (file.size > 8 * 1024 * 1024) {
-      setUploadFileError('El archivo no puede superar 8 MB.');
-      return;
-    }
 
     const raw = localAuth();
     const session = raw ? (JSON.parse(raw) as AuthSession | null) : null;
@@ -345,7 +330,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
         session.token
       );
       if (!uploaded?.url) {
-        setUploadFileError('No se pudo subir el archivo. Verificá el tipo y tamaño.');
+        setUploadFileError('No se pudo subir el archivo. Verificá el tipo.');
         return;
       }
       const title = file.name.replace(/\.[^.]+$/, '').trim() || 'Archivo';
@@ -637,7 +622,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                             name="image"
                           />
                         </label>
-                        <span className="text-[11px] text-vink-200/45">JPG o PNG, máx. 4 MB</span>
+                        <span className="text-[11px] text-vink-200/45">JPG o PNG</span>
                       </div>
                     </div>
 
@@ -700,12 +685,6 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                       </div>
                     </div>
                   </div>
-                  {errorFile && (
-                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
-                      <AlertCircle className="h-4 w-4 shrink-0" />
-                      El archivo debe pesar menos de 4 MB.
-                    </div>
-                  )}
                 </section>
 
                 {/* Apariencia */}
@@ -864,7 +843,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                               name="background"
                             />
                           </label>
-                          <span className="text-[11px] text-vink-200/45">JPG o PNG, máx. 4 MB</span>
+                          <span className="text-[11px] text-vink-200/45">JPG o PNG</span>
                         </div>
                       </div>
                     </div>
@@ -1137,9 +1116,7 @@ const FormEdit = ({ data, onCancel, onSaved }: FormEditProps) => {
                                       )}
                                     </button>
                                     <button
-                                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-vink-200/70 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-200 ${
-                                        values.links.length <= 1 ? 'invisible' : ''
-                                      }`}
+                                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-vink-200/70 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-200"
                                       type="button"
                                       onClick={() => {
                                         const removed = values.links[index];

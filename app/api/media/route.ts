@@ -3,7 +3,6 @@ import { verifyRequestToken } from '@/src/lib/auth';
 import { connectDB } from '@/src/lib/db';
 import StoredImage from '@/src/lib/models/Image';
 
-const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -50,10 +49,6 @@ export async function POST(request: Request) {
   if (buffer.length === 0) {
     return NextResponse.json({ status: 'Invalid image data' }, { status: 400 });
   }
-  if (buffer.length > MAX_BYTES) {
-    return NextResponse.json({ status: 'Image too large' }, { status: 413 });
-  }
-
   try {
     await connectDB();
     const stored = await StoredImage.create({
